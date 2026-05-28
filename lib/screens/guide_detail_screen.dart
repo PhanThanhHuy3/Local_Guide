@@ -2,7 +2,20 @@ import 'package:flutter/material.dart';
 import 'trip_info_screen.dart';
 
 class GuideDetailScreen extends StatelessWidget {
-  const GuideDetailScreen({super.key});
+  const GuideDetailScreen({
+    super.key,
+    required this.guideId,
+    required this.guideName,
+    required this.guideCity,
+    required this.guideImage,
+    required this.guideRating,
+  });
+
+  final String guideId;
+  final String guideName;
+  final String guideCity;
+  final String guideImage;
+  final double guideRating;
 
   @override
   Widget build(BuildContext context) {
@@ -37,11 +50,9 @@ class GuideDetailScreen extends StatelessWidget {
                       color: Colors.white,
                       shape: BoxShape.circle,
                     ),
-                    child: const CircleAvatar(
+                    child: CircleAvatar(
                       radius: 45,
-                      backgroundImage: AssetImage(
-                        'assets/images/tuan_tran.jpg',
-                      ),
+                      backgroundImage: AssetImage(guideImage),
                     ),
                   ),
                 ),
@@ -62,8 +73,8 @@ class GuideDetailScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Tuan Tran',
+                        Text(
+                          guideName,
                           style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
@@ -80,16 +91,18 @@ class GuideDetailScreen extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: List.generate(
                                 5,
-                                (index) => const Icon(
+                                (index) => Icon(
                                   Icons.star,
-                                  color: Colors.orange,
+                                  color: index < guideRating.round()
+                                      ? Colors.orange
+                                      : Colors.grey.shade400,
                                   size: 16,
                                 ),
                               ),
                             ),
                             const SizedBox(width: 8),
-                            const Text(
-                              '127 Reviews',
+                            Text(
+                              '${guideRating.toStringAsFixed(1)} rating',
                               style: TextStyle(
                                 color: Colors.grey,
                                 fontSize: 13,
@@ -106,7 +119,11 @@ class GuideDetailScreen extends StatelessWidget {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const TripInfoScreen(),
+                          builder: (context) => TripInfoScreen(
+                            guideId: guideId,
+                            guideName: guideName,
+                            city: guideCity,
+                          ),
                         ),
                       );
                     },
@@ -152,7 +169,7 @@ class GuideDetailScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Row(
-                    children: const [
+                    children: [
                       Icon(
                         Icons.location_on,
                         color: Color(0xFF00DDAA),
@@ -160,7 +177,7 @@ class GuideDetailScreen extends StatelessWidget {
                       ),
                       SizedBox(width: 4),
                       Text(
-                        'Danang, Vietnam',
+                        guideCity,
                         style: TextStyle(
                           color: Color(0xFF00DDAA),
                           fontWeight: FontWeight.w500,
@@ -190,7 +207,7 @@ class GuideDetailScreen extends StatelessWidget {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(15),
                     child: Image.asset(
-                      'assets/images/tuan_tran.jpg',
+                      guideImage,
                       height: 220,
                       width: double.infinity,
                       fit: BoxFit.cover,

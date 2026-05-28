@@ -1,9 +1,20 @@
 import 'package:flutter/material.dart';
 // 1. NHỚ IMPORT FILE MỚI VÀO ĐÂY
 import 'new_attractions_screen.dart'; 
+import '../services/firestore_api_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class TripInfoScreen extends StatefulWidget {
-  const TripInfoScreen({super.key});
+  const TripInfoScreen({
+    super.key,
+    required this.guideId,
+    required this.guideName,
+    required this.city,
+  });
+
+  final String guideId;
+  final String guideName;
+  final String city;
 
   @override
   State<TripInfoScreen> createState() => _TripInfoScreenState();
@@ -11,6 +22,62 @@ class TripInfoScreen extends StatefulWidget {
 
 class _TripInfoScreenState extends State<TripInfoScreen> {
   int _travelersCount = 1;
+  final _api = FirestoreApiService();
+  final _dateController = TextEditingController();
+  final _fromController = TextEditingController();
+  final _toController = TextEditingController();
+  final _cityController = TextEditingController();
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _cityController.text = widget.city;
+  }
+
+  @override
+  void dispose() {
+    _dateController.dispose();
+    _fromController.dispose();
+    _toController.dispose();
+    _cityController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveTrip() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('current_user_id');
+    if (userId == null || userId.isEmpty) {
+      _showMessage('Không tìm thấy phiên đăng nhập.');
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    try {
+      await _api.createTrip({
+        'userId': userId,
+        'guideId': widget.guideId,
+        'guideName': widget.guideName,
+        'date': _dateController.text.trim(),
+        'fromTime': _fromController.text.trim(),
+        'toTime': _toController.text.trim(),
+        'city': _cityController.text.trim(),
+        'travelers': _travelersCount,
+      });
+      _showMessage('Đặt chuyến đi thành công.');
+      if (!mounted) return;
+      Navigator.pop(context);
+    } catch (e) {
+      _showMessage('Lưu chuyến đi thất bại: $e');
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  void _showMessage(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +102,8 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildSectionTitle('Date'),
-            const TextField(
+            TextField(
+              controller: _dateController,
               decoration: InputDecoration(
                 hintText: 'mm/dd/yy',
                 prefixIcon: Icon(Icons.calendar_month_outlined),
@@ -49,6 +117,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
               children: [
                 Expanded(
                   child: TextField(
+                    controller: _fromController,
                     decoration: InputDecoration(
                       hintText: 'From',
                       prefixIcon: const Icon(Icons.access_time),
@@ -59,6 +128,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                 const SizedBox(width: 15),
                 Expanded(
                   child: TextField(
+                    controller: _toController,
                     decoration: InputDecoration(
                       hintText: 'To',
                       prefixIcon: const Icon(Icons.access_time),
@@ -71,7 +141,8 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
             const SizedBox(height: 25),
 
             _buildSectionTitle('City'),
-            const TextField(
+            TextField(
+              controller: _cityController,
               decoration: InputDecoration(
                 hintText: 'Danang',
                 prefixIcon: Icon(Icons.location_on_outlined),
@@ -122,14 +193,21 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
               width: double.infinity,
               height: 55,
               child: ElevatedButton(
-                onPressed: () {
-                  // Xử lý khi hoàn tất
-                },
+                onPressed: _isSaving ? null : _saveTrip,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF00DDAA),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
-                child: const Text('DONE', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                child: _isSaving
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('DONE', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
               ),
             ),
           ],
